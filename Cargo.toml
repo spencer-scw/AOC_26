@@ -1,0 +1,6 @@
+[workspace]
+members = ["days/*", "template", "utils"]
+resolver = "3"
+
+[workspace.dependencies]
+utils = { path = "utils" }

@@ -1,0 +1,135 @@
+#!/usr/bin/env bash
+#
+# Bootstrap an Advent of Code day: copy template/ to days/dayNN and download
+# the puzzle input.
+#
+#   cargo day           today's puzzle (only works in December, US Eastern time)
+#   cargo day 7         a specific day
+#   AOC_YEAR=2025 cargo day 7
+#   cargo day 0         dry run: rebuild days/day00 from the template, no network
+#
+# Cargo runs any executable on PATH named cargo-<x> as "cargo <x>", so this
+# script is symlinked into ~/.local/bin. It also works directly: ./cargo-day 7
+#
+# The session cookie is read from $AOC_SESSION, or from the .aoc-session file
+# next to this script (just the token, without the "session=" prefix).
+#
+# Safe to re-run: an existing day directory is never overwritten. If the
+# directory exists but has no input.txt, only the input is downloaded.
+#
+# Day 0 is the exception: it is a sandbox for trying out the template, so
+# days/day00 is DELETED and recreated on every run, with an empty input.txt.
+
+set -euo pipefail
+
+cd "$(dirname "$(realpath "$0")")"
+
+# Puzzles unlock at midnight US Eastern, so all date maths happens there.
+export TZ=America/New_York
+
+year=${AOC_YEAR:-$(date +%Y)}
+
+# When invoked as "cargo day 7", cargo passes the subcommand name as the first
+# argument ("cargo-day day 7"), so drop it.
+if [[ ${1:-} == day ]]; then
+    shift
+fi
+
+if [[ $# -ge 1 ]]; then
+    day=$1
+elif [[ $(date +%m) == 12 ]]; then
+    day=$(date +%-d)
+else
+    echo "It isn't December; pass the day explicitly: cargo day <day>" >&2
+    exit 1
+fi
+
+if [[ ! $day =~ ^[0-9]{1,2}$ ]]; then
+    echo "Day must be a number, got '$day'" >&2
+    exit 1
+fi
+day=$((10#$day)) # force base 10 so "08" and "09" aren't read as octal
+if ((day > 25)); then
+    echo "Day must be between 0 (dry run) and 25, got $day" >&2
+    exit 1
+fi
+
+name=$(printf 'day%02d' "$day")
+dir=days/$name
+
+dry_run=false
+if ((day == 0)); then
+    dry_run=true
+fi
+
+if ! $dry_run; then
+
+if [[ -s $dir/input.txt ]]; then
+    echo "$dir already exists and has its input; nothing to do."
+    exit 0
+fi
+
+unlock=$(date -d "$year-12-$name 00:00" +%s 2>/dev/null || date -d "$year-12-$day 00:00" +%s)
+now=$(date +%s)
+if ((now < unlock)); then
+    echo "$year day $day hasn't unlocked yet ($(((unlock - now) / 60)) minutes to go)." >&2
+    exit 1
+fi
+
+session=${AOC_SESSION:-}
+if [[ -z $session && -r .aoc-session ]]; then
+    session=$(tr -d '[:space:]' <.aoc-session)
+fi
+if [[ -z $session ]]; then
+    echo "No session cookie: set AOC_SESSION or create .aoc-session" >&2
+    exit 1
+fi
+
+fi # ! dry_run
+
+# Everything is assembled in a staging directory outside days/ and moved into
+# place at the end. A half-built directory inside days/ would match the
+# workspace glob and break every cargo command.
+stage=$(mktemp -d .cargo-day.XXXXXX)
+trap 'rm -rf "$stage"' EXIT
+
+# Copy the template before fetching the input, so that a placeholder input.txt
+# kept in template/ can never overwrite the real one.
+creating=false
+if $dry_run || [[ ! -d $dir ]]; then
+    creating=true
+    cp -r template/. "$stage"
+    sed -i "s/template/$name/g" "$stage/Cargo.toml"
+fi
+
+if $dry_run; then
+    : >"$stage/input.txt"
+    rm -rf "$dir"
+elif ! curl --fail --silent --show-error \
+    --cookie "session=$session" \
+    --user-agent "personal cargo-day bootstrap script (curl). Contact: spencer.scw@gmail.com" \
+    --output "$stage/input.txt" \
+    "https://adventofcode.com/$year/day/$day/input"; then
+    echo "Download failed. A 400 usually means the session cookie has expired;" >&2
+    echo "a 404 means there is no puzzle for that day (the event ends mid-December)." >&2
+    exit 1
+fi
+
+if $creating; then
+    mkdir -p days # git doesn't track empty directories, so it may not exist
+    touch "$stage/test.txt"
+    chmod 755 "$stage"
+    mv "$stage" "$dir"
+    echo "Created $dir"
+else
+    mv "$stage/input.txt" "$dir/input.txt"
+    echo "Downloaded input into existing $dir"
+fi
+
+cat <<EOF
+
+  Test one part:   cargo test --bin $name-part1
+  Test both parts: cargo test -p $name
+  Run one part:    cargo run --bin $name-part1
+  Run both parts:  cargo run --bin $name-part1 && cargo run --bin $name-part2
+EOF

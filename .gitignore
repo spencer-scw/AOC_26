@@ -1,0 +1,4 @@
+target/
+input.txt
+!template/input.txt
+.aoc-session
