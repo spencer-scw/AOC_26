@@ -1,9 +1,8 @@
 mod shared;
-use std::collections::HashSet;
 use std::time::Instant;
 use utils::report_time;
 
-use crate::shared::{forest_size, parse};
+use crate::shared::parse;
 
 fn main() {
     let input = include_str!("input.txt");
@@ -18,36 +17,27 @@ fn main() {
 }
 
 fn solve(input: &str) -> i64 {
-    let trees = parse(input);
-    let (forest_width, forest_height) = forest_size(input);
-    let mut squares: HashSet<[(i64, i64); 4]> = HashSet::new();
+    let (trees, trees_vec) = parse(input);
+    let mut total_squares: i64 = 0;
 
     for &(x, y) in &trees {
-        let max_x = forest_width - x;
-        let max_y = forest_height - y;
-        for size_x in 0..max_x {
-            for size_y in 0..max_y {
-                if size_x == 0 && size_y == 0 {
-                    continue;
-                }
-                let mut points = [
-                    (x, y),
-                    (x + size_x, y + size_y),
-                    (x + size_x - size_y, y + size_x + size_y),
-                    (x - size_y, y + size_x),
-                ];
+        for &(corner_x, corner_y) in &trees_vec {
+            let size_x = corner_x - x;
+            let size_y = corner_y - y;
+            if size_x == 0 && size_y == 0 || size_x < 1 || size_y < 0 {
+                continue;
+            }
+            let points: [(i64, i64); 2] = [
+                (x + size_x - size_y, y + size_x + size_y),
+                (x - size_y, y + size_x),
+            ];
 
-                if trees.contains(&points[1])
-                    && trees.contains(&points[2])
-                    && trees.contains(&points[3])
-                {
-                    points.sort_unstable();
-                    squares.insert(points);
-                }
+            if trees.contains(&points[0]) && trees.contains(&points[1]) {
+                total_squares += 1;
             }
         }
     }
-    squares.len() as i64
+    total_squares
 }
 
 #[cfg(test)]

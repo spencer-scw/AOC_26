@@ -2,7 +2,7 @@ mod shared;
 use std::time::Instant;
 use utils::report_time;
 
-use crate::shared::{forest_size, parse};
+use crate::shared::parse;
 
 fn main() {
     let input = include_str!("input.txt");
@@ -16,8 +16,14 @@ fn main() {
     println!("{solution}");
 }
 
+fn forest_size(input: &str) -> (i64, i64) {
+    let width = input.lines().next().unwrap().len();
+    let height = input.lines().count();
+    (width as i64, height as i64)
+}
+
 fn solve(input: &str) -> i64 {
-    let trees = parse(input);
+    let (trees, _) = parse(input);
     let (forest_width, forest_height) = forest_size(input);
     let mut total_squares: i64 = 0;
 
