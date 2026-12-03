@@ -15,6 +15,12 @@ Solving the puzzles this year in Rust, my first time writing in this language.
 - I originally assigned an index of 0 to 'r', but I realized that 6 works the same under euclid modulus, and makes the part 2 sorting just work.
 - Rust doesn't wrap modulus for negatives, so I had to use `rem_euclid()` which works the same as Python's `%` (for positive divisors).
 
+## Day 3 notes
+- Part 1 was pretty easy when I just checked if every cell was a top-left corner. This assumption bit me in part 2, when my rotation logic was double-counting grid-aligned squares flipped symmetrically over the line x = y. It was doing this because my logic that enumerates the four corners of a rotated square was exactly undone by the inverse coordinates. I don't think I handled this in the most efficient way, but I just kept a hash set of all found boxes (with points sorted) so that I couldn't keep the same box twice.
+- I'm feeling like I need an easier way to build the test cases when there are so many, since writing all those files was kind of a pain.
+- I can't escape the feeling that there's a trick to part 2 that I'm missing: My solution took 90ms to run, due to the O(n^2*m^2) loop that at worst case builds a brand new vector of tuples, sorts it, and inserts it into the HashSet.
+- I didn't put the parser into my shared utilities, but I will as soon as I see another puzzle where there's a 1 bit grid as the input, since this time I just used a set of points rather than storing the whole sparse grid.
+
 ## AI usage commitment:
 I will not use AI to generate any puzzle code, nor will I ask AI for solutions or help on puzzle scenarios. I am using AI to help me learn Rust; it is acting as a google replacement for me to ask syntax and language questions, make sense of compiler/runtime errors, and to point me at the manual.
 
