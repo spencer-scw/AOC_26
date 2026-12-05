@@ -2,6 +2,22 @@
 
 Solving the puzzles this year in Rust, my first time writing in this language.
 
+## Why AoC, when AI exists?
+The thing I like about AoC that keeps me coming back is the feeling that I get when I solve a puzzle. It's not just the satisfaction of solving it, it's the 'aha' moment when the puzzle clicks, and a deeper satisfaction of having learned something new. I like working through these puzzles and I like solving them, precisely because it feels like I'm learning when I do.
+
+Is coding dead? Does *actually* learning Rust matter to me, when I've already vibe-coded tools in it? Is it really that useful to learn to edit quickly in Helix, when at my day job it's a glorified diff viewer? What about the fact that vibe-coding has enabled me to *complete* coding side projects in a day? I never did that before, I got bored too quickly.
+
+Although I've used AI to one-shot (or 10-shot, or whatever) personal projects, I never used AI to one-shot an Advent of Code puzzle, and I never much understood the people that did. A puzzle exists for its own sake—solving it is just for fun*. A software project can be fun to build in some of the same ways, but there's actual value to me in the end result. The pixel art app that actually gets made is more valuable to me than the half-started one, but it does take away some of the learning.
+
+Even if manually coding isn't the fastest way to produce software anymore, it still has (at least) 2 real purposes: fun, and learning. And I do Advent of Code for fun and to learn, so that's why I'm here when AI exists. I want to learn Rust, and I want to solve the AoC puzzles because they're fun. I didn't want to eschew AI entirely for this project though, as I thought it could still speed me up without taking away the chance to learn and do myself. I asked Claude to act as a teacher or mentor that could teach me about Rust idioms, syntax, and structure faster than I'd learn them just by referencing the book.
+
+The next section of this README is a day-by-day journal of my implementations, and occasionally my notable interactions with Claude as I built them. At the end is my AI commitment. It started out small and grew over the first few days to more clearly define what boundaries were being held. This section was written after Day 3, when I made additional edits to that AI commitment. I feel like although the exact boundaries were getting clarified, my actual goals were the same, so I wanted to create this section to clarify what those goals are.
+
+To state those goals directly, I want to:
+- Enjoy solving the puzzles, the yearly tradition, and discussing them with friends and people online.
+- Learn the basics of Rust.
+- Figure out how to use AI as a reference while doing the coding myself, without spoiling puzzles or taking away learning.
+
 ## Day 1 notes
 - Both parts run in ~100µs, give or take.
 - I just had to remove the Reverse() call in my sort
@@ -38,8 +54,19 @@ Solving the puzzles this year in Rust, my first time writing in this language.
 
 ### Details:
 
-I will not use AI to generate any puzzle code or anything in this README, nor will I ask AI for solutions, help, or hints on puzzle scenarios. I am using AI to help me learn Rust; it is acting as a google replacement for me to ask syntax and language questions, make sense of compiler/runtime errors, and to point me at the manual.
+I will not use AI to generate any puzzle code or anything in this README, nor will I ask AI for solutions, help, or hints on puzzle scenarios before I have both stars. After both stars, I only want hints and pointers, not solutions. I am using AI to help me learn Rust; it is acting as a google replacement for me to ask syntax and language questions, make sense of compiler/runtime errors, and to point me at the manual.
 
 Once I have both stars for a day, I'll ask Claude to review my code for Rust idiom and cleanliness. I'll apply suggestions I like (by hand) to help me to learn the style of Rust, and syntax tricks I didn't know before. Also at this point I can ask about and discuss my algorithm. If I do, I'll make sure to put my original solution in a separate commit from any reworks (again, done by hand), and I'll keep it to hints and questions rather than outright solutions (and never copy-paste ready code.)
 
 Claude generated the cargo-day bootstrap script that copies the daily template and grabs my puzzle input. I wrote the Rust solution file templates myself by hand, but Claude created the template `Cargo.toml` file (which I added the `utils` dependency to), added `"template"` to the members in the root `Cargo.toml`, which was otherwise written by me, and made some edits to the `.gitignore`. (It really wants me to be precise about this, and that's a good thing in my opinion :))
+
+### Why:
+
+I want to clarify the reasoning behind some changes/additions I've made to this commitment. Each change helped align the commitment with my goal:
+- Writing the bootstrap script was originally something that I wanted to do myself, in Rust. I've done it before, but I also wanted it working before day 1 opened, and Claude pointed out it would be simpler as a quick bash script. I decided not to write this script myself. This would fall for me firmly in the camp of "having this tool is more important to me than the process of writing it." Claude suggested that I write one in Rust after solving a few puzzles and getting a better understanding of how Rust works, and I still think that's a good idea. I also learned from Claude that if it was called `cargo-day` I could invoke it with `cargo day`, which I don't know if I would have learned otherwise.
+- No paste-ready code was a line we drew after day 1, when I asked for a multi-step process and wrote Claude's implmentation essentially line-for-line. Claude flagged this to me and I didn't like that I had done that. It had deprived me of learning, but when I went back and redid it myself, I learned more about how the sorting function works, which directly helped me in both day 2 and day 3.
+- No hints before getting both stars is my strictest rule, and it's there to protect the 'aha' moment from being spoiled.
+- Hints after both stars came because I felt like I could still learn more after solving the puzzle. Instead of leaving my Day 3 solution as-is, some pointers from Claude led to another whole chain of optimizations and improvements that taught me more about Rust's builtin structures and about the shape of the problem itself. These hints don't feel like spoilers because I already solved it and want to think about optimization.
+- Claude made edits to set up the repo and development environment. I was okay with this. To me it's akin to using a 3rd party bootstrapping package, only it can explain itself to me. I wanted to write all the Rust myself, which is why I wrote my own Rust source templates.
+
+*this em dash was added by me. Well, technically it was a hyphen that Claude wanted me to turn into an em dash, so I did.
