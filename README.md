@@ -44,7 +44,11 @@ To state those goals directly, I want to:
 - I figured out a better solution to my grid-aligned problem: exclude if the next corner is not in (x > 0, y >= 0). The next clockwise corner has to be in this range, assuming we're starting with the top corner (and top left if grid-aligned). This got me to ~15ms
 - Iterating the HashSet is slow compared to a Vec because the memory is not contiguous, so I made the parser to build a Vec and HashSet at once, so I could walk a Vec of trees, while using the HashSet to check membership of the remaining 2 points via its fast lookup. This got me to ~5ms
 - All of these small optimizations ended up making the algorithm ~20x faster, without changing the basic idea of a clockwise walk.
- 
+
+## Day 4 notes
+- My initial algorithm was fast enough I just used it for part 2
+- I tried every substring until one passed the check of every time a character of the resulting proposed barcode either matched the input or was the only idea for that question mark, repeated for the length of the substring. I never even try putting letters in, I just say, only '?' and one other letter are allowed to be at every n'th index when the proposed barcode XOR the damaged barcode has a '?'.
+- idk i'm tired of explaining myself. I didn't talk to AI about my solution today, part 2 ran in 30ms and that's fast enough for me.
 
 ## AI usage commitment:
 ### TL;DR:
