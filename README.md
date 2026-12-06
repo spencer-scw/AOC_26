@@ -50,6 +50,12 @@ To state those goals directly, I want to:
 - I tried every substring until one passed the check of every time a character of the resulting proposed barcode either matched the input or was the only idea for that question mark, repeated for the length of the substring. I never even try putting letters in, I just say, only '?' and one other letter are allowed to be at every n'th index when the proposed barcode XOR the damaged barcode has a '?'.
 - idk i'm tired of explaining myself. I didn't talk to AI about my solution today, part 2 ran in 30ms and that's fast enough for me.
 
+## Day 5 notes
+- I spent so long today faffing with the button functionality helpers and deciding how to parse things. I ultimately decided to trim off the brackets and leave things as strings, but I feel like I converted back and forth from int to string more than was necessary on part 1.
+- Part 2 used the same helpers but a brand-new algorithm. Instead of using the cartesian products, I kept a 'seen' set, and applied every button to each item in the seen set, pruning anything 5+ digits, and (because it's a set, implicitly) anything already seen, growing the set until the first iteration where it doesn't grow further.
+- I wanted to make some kind of object that contained a button that could 'press' itself but I ended up doing it the quick and dirty way.
+- 60ms or so for part 2? prob could be reduced
+
 ## AI usage commitment:
 ### TL;DR:
 - This journal is 100% hand-written by me.
