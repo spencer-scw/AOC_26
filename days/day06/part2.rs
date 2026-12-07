@@ -27,110 +27,91 @@ fn main() {
     println!("{solution:?}");
 }
 
-fn untangle(connections: &mut HashMap<usize, Vec<usize>>) -> HashMap<usize, (usize, usize)> {
-    let mut grid = HashMap::new();
-    let mut frontier = VecDeque::<usize>::new();
-    let mut seen = HashSet::<usize>::new();
+fn untangle(connections: &HashMap<usize, Vec<usize>>) -> HashMap<usize, (usize, usize)> {
+    let mut state = UntangleState {
+        grid: HashMap::new(),
+        frontier: VecDeque::new(),
+    };
 
     let (first_id, first_connections) = connections
         .iter()
         .find(|(_, conns)| conns.len() == 2)
         .unwrap();
 
-    grid.insert(*first_id, (0, 0));
-    seen.insert(*first_id);
+    state.grid.insert(*first_id, (0, 0));
 
     let mut first_connections_iter = first_connections.iter();
 
     let bottom_index = first_connections_iter.next().unwrap();
-    place_light(&mut grid, &mut frontier, &mut seen, bottom_index, (0, 1));
+    state.place_light(*bottom_index, (0, 1));
 
     let right_index = first_connections_iter.next().unwrap();
-    place_light(&mut grid, &mut frontier, &mut seen, right_index, (1, 0));
+    state.place_light(*right_index, (1, 0));
 
-    while let Some(lower_id) = frontier.pop_front() {
-        let lower_connections = get_connections(connections, &seen, lower_id);
-        let lower_position = grid[&lower_id];
+    while let Some(lower_id) = state.frontier.pop_front() {
+        let lower_connections = get_connections(connections, &state.grid, lower_id);
+        let lower_position = state.grid[&lower_id];
 
-        if let Some(upper_id) = frontier.front() {
+        if let Some(upper_id) = state.frontier.front() {
             if lower_position.1 > 0 {
-                let upper_connections = get_connections(connections, &seen, *upper_id);
-                if let Some(lower_unique_id) =
-                    lower_connections.difference(&upper_connections).next()
+                let upper_connections = get_connections(connections, &state.grid, *upper_id);
+                if let Some(lower_unique_id) = lower_connections
+                    .difference(&upper_connections)
+                    .copied()
+                    .next()
                 {
                     let lower_unique_position = (lower_position.0, lower_position.1 + 1);
-                    place_light(
-                        &mut grid,
-                        &mut frontier,
-                        &mut seen,
-                        lower_unique_id,
-                        lower_unique_position,
-                    );
+                    state.place_light(lower_unique_id, lower_unique_position);
                 }
-                if let Some(between_id) = lower_connections.intersection(&upper_connections).next()
+                if let Some(between_id) = lower_connections
+                    .intersection(&upper_connections)
+                    .copied()
+                    .next()
                 {
                     let between_position = (lower_position.0 + 1, lower_position.1);
-                    place_light(
-                        &mut grid,
-                        &mut frontier,
-                        &mut seen,
-                        between_id,
-                        between_position,
-                    );
+                    state.place_light(between_id, between_position);
                 }
-            } else {
-                if let Some(right_id) = lower_connections.iter().next() {
-                    let right_position = (lower_position.0 + 1, lower_position.1);
-                    place_light(
-                        &mut grid,
-                        &mut frontier,
-                        &mut seen,
-                        right_id,
-                        right_position,
-                    );
-                }
+            } else if let Some(right_id) = lower_connections.iter().copied().next() {
+                let right_position = (lower_position.0 + 1, lower_position.1);
+                state.place_light(right_id, right_position);
             }
         }
     }
 
-    let num_seen = seen.len();
-    let total = connections.len();
-    println!("saw {num_seen} of {total}");
-    grid
+    state.grid
 }
 
 fn get_connections(
     connections: &HashMap<usize, Vec<usize>>,
-    seen: &HashSet<usize>,
+    grid: &HashMap<usize, (usize, usize)>,
     id: usize,
 ) -> HashSet<usize> {
     connections[&id]
         .iter()
         .copied()
-        .filter(|conn| !seen.contains(conn))
+        .filter(|conn| !grid.contains_key(conn))
         .collect()
 }
 
-fn place_light(
-    grid: &mut HashMap<usize, (usize, usize)>,
-    frontier: &mut VecDeque<usize>,
-    seen: &mut HashSet<usize>,
-    id: &usize,
-    position: (usize, usize),
-) {
-    grid.insert(*id, position);
-    frontier.push_back(*id);
-    seen.insert(*id);
+struct UntangleState {
+    grid: HashMap<usize, (usize, usize)>,
+    frontier: VecDeque<usize>,
 }
 
+impl UntangleState {
+    fn place_light(&mut self, id: usize, position: (usize, usize)) {
+        self.grid.insert(id, position);
+        self.frontier.push_back(id);
+    }
+}
+
+#[expect(non_snake_case)]
 fn get_target_coordinates(
-    grid: HashMap<usize, (usize, usize)>,
+    grid: &HashMap<usize, (usize, usize)>,
     target: usize,
     anchors: [(usize, (usize, usize)); 3],
 ) -> (usize, usize) {
-    #[expect(non_snake_case)]
     let mut P = Mat3::ZERO;
-    #[expect(non_snake_case)]
     let mut Q = Mat3::ZERO;
 
     for (i, (start, (end_x, end_y))) in anchors.iter().enumerate() {
@@ -145,7 +126,6 @@ fn get_target_coordinates(
 
     let (target_x, target_y) = grid[&target];
 
-    #[expect(non_snake_case)]
     let M = Q * P.inverse();
     M.transform_point2(glam::Vec2 {
         x: target_x as f32,
@@ -157,12 +137,11 @@ fn get_target_coordinates(
 }
 
 fn solve(input: &str, target: usize, anchors: [(usize, (usize, usize)); 3]) -> (usize, usize) {
-    let mut connections: HashMap<usize, Vec<usize>> = HashMap::new();
-    parse_connections(input, &mut connections);
+    let connections = parse_connections(input);
 
-    let grid = untangle(&mut connections);
+    let grid = untangle(&connections);
 
-    get_target_coordinates(grid, target, anchors)
+    get_target_coordinates(&grid, target, anchors)
 }
 
 #[cfg(test)]

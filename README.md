@@ -59,7 +59,7 @@ To state those goals directly, I want to:
 ## Day 6 notes
 - My parts 1 and 2 only shared a parser, but that's because I was lazy for part 1 and didn't actually untangle the grid.
 - My untangling algorithm worked as I imagined it: find any corner, place its two neighbors, and add them to a queue. Loop the queue, adding more neighbors and placing them based on whether they were connected to the next item in the queue. The result is an untangling starting from one corner and resolving along a diagonal "frontier".
-- I spent a while trying to dream up how to do a rotate, transform, and flip in matrix math that would map the untangled grid onto the output space, but as I was looking more up about affine matrices I realized that some simple linear algebra could yield me the transformation matrix directly:
+- I spent a while trying to dream up how to do a rotate, transform, and flip in matrix math that would map the untangled grid onto the output space. I Claude whether there was a way to transform and rotate in one matrix and it mentioned affine matrices. But as I was looking more up about affine matrices I realized that some simple linear algebra could yield me the transformation matrix directly:
 - if P is the starting 3 points in columns (the places where my untangling actually put them), Q is the desired points, and M is the transformation that turns P -> Q, M * P = Q so M = Q * P^-1. I can transform the output point by M and get the result directly.
 - My part 2 runs in just under a millisecond.
 

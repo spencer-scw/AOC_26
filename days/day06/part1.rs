@@ -1,8 +1,5 @@
 mod shared;
-use std::{
-    collections::{HashMap, HashSet},
-    time::Instant,
-};
+use std::{collections::HashSet, time::Instant};
 use utils::report_time;
 
 use crate::shared::parse_connections;
@@ -19,9 +16,8 @@ fn main() {
     println!("{solution}");
 }
 
-fn solve(input: &str) -> i64 {
-    let mut connections: HashMap<usize, Vec<usize>> = HashMap::new();
-    parse_connections(input, &mut connections);
+fn solve(input: &str) -> usize {
+    let mut connections = parse_connections(input);
 
     let mut edges: HashSet<usize> = HashSet::new();
     while connections.len() > 1 {
@@ -35,7 +31,7 @@ fn solve(input: &str) -> i64 {
         edges.extend(new_edges);
         connections.retain(|left, _| !edges.contains(left));
     }
-    *connections.keys().next().unwrap() as i64
+    *connections.keys().next().unwrap()
 }
 
 #[cfg(test)]

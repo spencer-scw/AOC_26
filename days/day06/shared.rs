@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 
-pub fn parse_connections(input: &str, connections: &mut HashMap<usize, Vec<usize>>) {
+pub fn parse_connections(input: &str) -> HashMap<usize, Vec<usize>> {
+    let mut connections: HashMap<usize, Vec<usize>> = HashMap::new();
     for line in input.lines() {
         let mut lights = line
             .trim()
@@ -18,4 +19,5 @@ pub fn parse_connections(input: &str, connections: &mut HashMap<usize, Vec<usize
                 .or_insert(vec![left]);
         }
     }
+    connections
 }
