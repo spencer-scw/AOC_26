@@ -1,0 +1,16 @@
+[package]
+name = "day06"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+glam = "0.34.3"
+utils.workspace = true
+
+[[bin]]
+name = "day06-part1"
+path = "part1.rs"
+
+[[bin]]
+name = "day06-part2"
+path = "part2.rs"
