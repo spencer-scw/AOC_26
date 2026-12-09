@@ -21,7 +21,7 @@ fn solve(input: &str) -> (i64, i64) {
     let mut visited = HashSet::new();
 
     // println!("{locations:#?}");
-    recursive_find_location("SHOVEL", &locations, &mut visited).unwrap()
+    recursive_find_location("SHOVEL", &locations, &mut visited, 0).unwrap()
 }
 
 #[cfg(test)]

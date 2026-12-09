@@ -1,0 +1,5 @@
+HVQP is between JVC and X
+JVC is 3,3 from A
+HVQP is -4,-4 from B
+A is at 7,7
+B is at 15,15

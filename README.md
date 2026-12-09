@@ -63,6 +63,13 @@ To state those goals directly, I want to:
 - if P is the starting 3 points in columns (the places where my untangling actually put them), Q is the desired points, and M is the transformation that turns P -> Q, M * P = Q so M = Q * P^-1. I can transform the output point by M and get the result directly.
 - My part 2 runs in just under a millisecond.
 
+## Day 7 notes
+- I hate this kind of puzzle. Every year it makes me angry because I spend all this time on a recursive or whatever kind of solver and then it turns out you're supposed to plug it into a solver library. It took me hours to finish it today and I got a lot of help that I normally avoid:
+  - AoC Threads on Tildes/Reddit
+  - More AI help with the linear algebra. I wrote the code to build the matrix but I had to look up how you setup a matrix for solving the system
+  - I had no idea what solver to use, and `lu()` wasn't working because the system isn't square. I had to straight up ask claude to tell me what I was missing.
+  - I definitely moved the line for AI/external help on this puzzle because after 2 days working on it I just wanted it to be over.
+
 ## AI usage commitment:
 ### TL;DR:
 - This journal is 100% hand-written by me.

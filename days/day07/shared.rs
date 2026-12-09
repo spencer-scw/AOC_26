@@ -3,11 +3,27 @@ use std::collections::{HashMap, HashSet};
 use itertools::Itertools;
 
 #[derive(Default, Debug)]
+pub struct Offset {
+    pub from: String,
+    pub amount: (i64, i64),
+}
+#[derive(Default, Debug)]
+pub struct Between {
+    pub left: String,
+    pub right: String,
+}
+#[derive(Default, Debug)]
+pub struct Beyond {
+    start: String,
+    middle: String,
+}
+
+#[derive(Default, Debug)]
 pub struct Location {
     pub(crate) coordinates: Option<(i64, i64)>,
-    pub(crate) offset: Option<(String, (i64, i64))>,
-    pub(crate) between: Option<(String, String)>,
-    pub(crate) beyond: Option<(String, String)>,
+    pub(crate) offsets: Vec<Offset>,
+    pub(crate) betweens: Vec<Between>,
+    pub(crate) beyonds: Vec<Beyond>,
 }
 
 pub fn parse_locations(input: &str) -> HashMap<String, Location> {
@@ -38,15 +54,20 @@ pub fn parse_locations(input: &str) -> HashMap<String, Location> {
             locations
                 .entry(name.into())
                 .or_default()
-                .offset
-                .get_or_insert_with(|| (offset_name.into(), offset_coordinates));
-            locations
-                .entry(offset_name.into())
-                .or_default()
-                .offset
-                .get_or_insert_with(|| {
-                    (name.into(), (-offset_coordinates.0, -offset_coordinates.1))
+                .offsets
+                .push(Offset {
+                    from: offset_name.into(),
+                    amount: offset_coordinates,
                 });
+            locations.entry(offset_name.into()).or_default();
+            // locations
+            //     .entry(offset_name.into())
+            //     .or_default()
+            //     .offsets
+            //     .push(Offset {
+            //         from: name.into(),
+            //         amount: (-offset_coordinates.0, -offset_coordinates.1),
+            //     });
         } else if line.contains("between") {
             let mut words = line.split_whitespace();
             let left = words.next_back().unwrap();
@@ -55,18 +76,29 @@ pub fn parse_locations(input: &str) -> HashMap<String, Location> {
             locations
                 .entry(name.into())
                 .or_default()
-                .between
-                .get_or_insert_with(|| (left.into(), right.into()));
-            locations
-                .entry(left.into())
-                .or_default()
-                .beyond
-                .get_or_insert_with(|| (right.into(), name.into()));
-            locations
-                .entry(right.into())
-                .or_default()
-                .beyond
-                .get_or_insert_with(|| (left.into(), name.into()));
+                .betweens
+                .push(Between {
+                    left: left.into(),
+                    right: right.into(),
+                });
+            locations.entry(left.into()).or_default();
+            locations.entry(right.into()).or_default();
+            // locations
+            //     .entry(left.into())
+            //     .or_default()
+            //     .beyonds
+            //     .push(Beyond {
+            //         start: right.into(),
+            //         middle: name.into(),
+            //     });
+            // locations
+            //     .entry(right.into())
+            //     .or_default()
+            //     .beyonds
+            //     .push(Beyond {
+            //         start: left.into(),
+            //         middle: name.into(),
+            //     });
         }
     }
 
@@ -77,40 +109,54 @@ pub fn recursive_find_location(
     name: &str,
     locations: &HashMap<String, Location>,
     visited: &mut HashSet<String>,
+    depth: usize,
 ) -> Option<(i64, i64)> {
+    println!("{:width$}{name}", "", width = depth * 2);
+
     let location = locations.get(name).unwrap();
+    println!("{:width$}{location:?}", "", width = depth * 2);
     if visited.contains(name) {
+        println!("{:width$}visited", "", width = depth * 2);
         return None;
     }
     visited.insert(name.into());
     if let Some(coordinates) = location.coordinates {
         return Some(coordinates);
     }
-    if let Some((offset_name, offset_by)) = &location.offset
-        && let Some(offset_coordinates) = recursive_find_location(offset_name, locations, visited)
-    {
-        return Some((
-            offset_by.0 + offset_coordinates.0,
-            offset_by.1 + offset_coordinates.1,
-        ));
+    for offset in &location.offsets {
+        if let Some(offset_coordinates) =
+            recursive_find_location(&offset.from, locations, visited, depth + 1)
+        {
+            return Some((
+                offset.amount.0 + offset_coordinates.0,
+                offset.amount.1 + offset_coordinates.1,
+            ));
+        }
     }
-    if let Some((left_name, right_name)) = &location.between
-        && let Some(left_coordinates) = recursive_find_location(left_name, locations, visited)
-        && let Some(right_coordinates) = recursive_find_location(right_name, locations, visited)
-    {
-        return Some((
-            (left_coordinates.0 + right_coordinates.0) / 2,
-            (left_coordinates.1 + right_coordinates.1) / 2,
-        ));
+    for between in &location.betweens {
+        if let Some(left_coordinates) =
+            recursive_find_location(&between.left, locations, visited, depth + 1)
+            && let Some(right_coordinates) =
+                recursive_find_location(&between.right, locations, visited, depth + 1)
+        {
+            return Some((
+                (left_coordinates.0 + right_coordinates.0) / 2,
+                (left_coordinates.1 + right_coordinates.1) / 2,
+            ));
+        }
     }
-    if let Some((start_name, middle_name)) = &location.beyond
-        && let Some(start_coordinates) = recursive_find_location(start_name, locations, visited)
-        && let Some(middle_coordinates) = recursive_find_location(middle_name, locations, visited)
-    {
-        return Some((
-            2 * middle_coordinates.0 - start_coordinates.0,
-            2 * middle_coordinates.1 - start_coordinates.1,
-        ));
-    };
+    for beyond in &location.beyonds {
+        if let Some(start_coordinates) =
+            recursive_find_location(&beyond.start, locations, visited, depth + 1)
+            && let Some(middle_coordinates) =
+                recursive_find_location(&beyond.middle, locations, visited, depth + 1)
+        {
+            return Some((
+                2 * middle_coordinates.0 - start_coordinates.0,
+                2 * middle_coordinates.1 - start_coordinates.1,
+            ));
+        };
+    }
+    println!("{:width$}out of ideas", "", width = depth * 2);
     None
 }
