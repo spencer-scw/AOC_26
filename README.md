@@ -70,6 +70,12 @@ To state those goals directly, I want to:
   - I had no idea what solver to use, and `lu()` wasn't working because the system isn't square. I had to straight up ask claude to tell me what I was missing.
   - I definitely moved the line for AI/external help on this puzzle because after 2 days working on it I just wanted it to be over.
 
+## Day 8 notes
+- Thanks to looking at Reddit yesterday, I saw someone say they ran out of system memory trying to allocate an enormous string, so I built the fast solution for part 1 from the get-go:
+- If you *correctly* compute the triangle number and the inverse function of the triangle number, you can totally work out analytically where an index's original string source was.
+- Most of my time today was spent creating my triangle number and inverse implementations. For some reason, the rounding and off-by-one stuff was tripping me up for a while. I ended up taking a risk on floating point numbers and using f64 sqrt(), which would break down at larger numbers than the part 2 uses.
+- Both parts together run in about 5µs. 
+
 ## AI usage commitment:
 ### TL;DR:
 - This journal is 100% hand-written by me.

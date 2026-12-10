@@ -1,0 +1,15 @@
+[package]
+name = "day08"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+utils.workspace = true
+
+[[bin]]
+name = "day08-part1"
+path = "part1.rs"
+
+[[bin]]
+name = "day08-part2"
+path = "part2.rs"
