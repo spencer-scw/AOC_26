@@ -1,5 +1,5 @@
 use core::fmt;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Direction {
@@ -80,7 +80,7 @@ impl Trace {
             Trace::DownLeft => vec![Direction::Down, Direction::Left],
             Trace::UpRight => vec![Direction::Up, Direction::Right],
             Trace::UpLeft => vec![Direction::Up, Direction::Left],
-            Trace::Damaged => Direction::ALL.to_vec(),
+            Trace::Damaged => vec![],
         }
     }
 }
@@ -99,8 +99,13 @@ impl Board {
                 if trace != &Trace::Damaged {
                     continue;
                 }
-                let open_directions = self.check_neighbors(location);
+                let (mut open_directions, mut damaged_directions) =
+                    self.check_neighbors(location, Vec::new());
                 if open_directions.len() == 2 {
+                    let new_trace = open_directions[0].combine(open_directions[1]).unwrap();
+                    to_add.insert(*location, new_trace);
+                } else if open_directions.len() + damaged_directions.len() == 2 {
+                    open_directions.append(&mut damaged_directions);
                     let new_trace = open_directions[0].combine(open_directions[1]).unwrap();
                     to_add.insert(*location, new_trace);
                 }
@@ -109,28 +114,110 @@ impl Board {
                 break;
             }
             self.traces.extend(to_add.iter());
-            println!("{self}");
         }
     }
 
-    fn check_neighbors(&self, location: &(i64, i64)) -> Vec<Direction> {
+    fn check_neighbors(
+        &self,
+        location: &(i64, i64),
+        from: Vec<Direction>,
+    ) -> (Vec<Direction>, Vec<Direction>) {
         let mut directions = Vec::new();
-        for direction in Direction::ALL {
+        let mut damaged_traces = Vec::new();
+        for direction in Direction::ALL.iter().filter(|&dir| !from.contains(dir)) {
             let neighbor_location = (
                 location.0 + direction.amount().0,
                 location.1 + direction.amount().1,
             );
-            if let Some(&neighbor) = self.traces.get(&neighbor_location)
-                && neighbor.split().contains(&direction.reverse())
-            {
-                directions.push(direction);
-                // TODO: this doesn't work because exactly 2 directions is supposed to get filled, and right now I show all 4 for a damaged instead of none.
-                // It should be where it checks how many connections, if > 2 it's impossible, if == 2, we know what to do, if < 2 we see if there's exactly
-                // enough damaged to make 2 (1+1 or 0+2). This function will probably return a set of directions that have damaged, and a set of directions
-                // that have connecitons, and the deduce_traces function will handle the above logic.
+            if let Some(&neighbor) = self.traces.get(&neighbor_location) {
+                if neighbor.split().contains(&direction.reverse()) {
+                    directions.push(*direction);
+                }
+                if neighbor == Trace::Damaged {
+                    damaged_traces.push(*direction);
+                }
             }
         }
-        directions
+        (directions, damaged_traces)
+    }
+
+    pub fn fill_circuit(&mut self) {
+        let (first_position, first_trace) = self
+            .traces
+            .iter()
+            .find(|&(_, t)| t != &Trace::Damaged)
+            .unwrap();
+        let mut visited = HashSet::new();
+        let first_direction = first_trace.split().into_iter().next().unwrap();
+
+        self.recursive_search(&mut visited, *first_position, first_direction);
+    }
+
+    fn recursive_search(
+        &mut self,
+        visited: &mut HashSet<(i64, i64)>,
+        position: (i64, i64),
+        from: Direction,
+    ) -> bool {
+        println!("{position:?}");
+        let trace = self.traces[&position];
+        if trace != Trace::Damaged {
+            if visited.contains(&position) {
+                if visited.len() == self.dimensions.0 * self.dimensions.1 {
+                    return true;
+                }
+                return false;
+            };
+
+            let direction = trace.split().into_iter().find(|&dir| dir != from).unwrap();
+            let next_position = (
+                position.0 + direction.amount().0,
+                position.1 + direction.amount().1,
+            );
+            visited.insert(position);
+            if self.recursive_search(visited, next_position, direction.reverse()) {
+                return true;
+            } else {
+                visited.remove(&position);
+                return false;
+            }
+        }
+
+        visited.insert(position);
+
+        let (open_directions, damaged_directions) = self.check_neighbors(&position, vec![from]);
+        if open_directions.len() > 1 {
+            return false; // something else is supposed to go here, no T joints
+        } else if open_directions.len() == 1 {
+            let direction = open_directions[0];
+            let new_trace = from.combine(direction).unwrap();
+            self.traces.insert(position, new_trace);
+
+            let neighbor_position = (
+                position.0 + direction.amount().0,
+                position.1 + direction.amount().1,
+            );
+            if self.recursive_search(visited, neighbor_position, direction.reverse()) {
+                return true;
+            };
+        } else {
+            for direction in damaged_directions {
+                let new_trace = from.combine(direction).unwrap();
+                self.traces.insert(position, new_trace);
+
+                let neighbor_position = (
+                    position.0 + direction.amount().0,
+                    position.1 + direction.amount().1,
+                );
+                if self.recursive_search(visited, neighbor_position, direction.reverse()) {
+                    return true;
+                };
+            }
+        }
+
+        self.traces.insert(position, Trace::Damaged);
+        visited.remove(&position);
+        false
     }
 }
 

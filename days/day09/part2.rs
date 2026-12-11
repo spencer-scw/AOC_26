@@ -1,5 +1,8 @@
+mod shared;
 use std::time::Instant;
-use utils::{Parse, report_time};
+use utils::report_time;
+
+use crate::shared::{parse, print_time};
 
 fn main() {
     let input = include_str!("input.txt");
@@ -13,8 +16,15 @@ fn main() {
     println!("{solution}");
 }
 
-fn solve(input: &str) -> i64 {
-    0
+fn solve(input: &str) -> usize {
+    let mut board = parse(input);
+
+    board.deduce_traces();
+
+    board.fill_circuit();
+
+    println!("{board}");
+    print_time(&board)
 }
 
 #[cfg(test)]
@@ -22,8 +32,14 @@ mod tests {
     use super::*;
 
     #[test]
-    fn solves_the_example() {
-        let input = include_str!("test.txt");
-        assert_eq!(solve(input), 0);
+    fn solves_the_small_example() {
+        let input = include_str!("test-small.txt");
+        assert_eq!(solve(input), 662985);
     }
+
+    // #[test]
+    // fn solves_the_example() {
+    //     let input = include_str!("test.txt");
+    //     assert_eq!(solve(input), 2663193);
+    // }
 }

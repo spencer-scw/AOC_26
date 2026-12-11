@@ -21,6 +21,8 @@ fn solve(input: &str) -> usize {
 
     board.deduce_traces();
 
+    println!("{board}");
+
     print_time(&board)
 }
 
