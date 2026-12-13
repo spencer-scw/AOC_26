@@ -89,6 +89,8 @@ impl Trace {
 pub struct Board {
     traces: HashMap<(i64, i64), Trace>,
     dimensions: (usize, usize),
+    obstruction_count: usize,
+    highlight: Option<(i64, i64)>,
 }
 
 impl Board {
@@ -159,11 +161,13 @@ impl Board {
         position: (i64, i64),
         from: Direction,
     ) -> bool {
-        println!("{position:?}");
+        self.highlight = Some(position);
+        println!("{visited:?}");
+        std::io::stdin().read_line(&mut String::new()).unwrap();
         let trace = self.traces[&position];
         if trace != Trace::Damaged {
             if visited.contains(&position) {
-                if visited.len() == self.dimensions.0 * self.dimensions.1 {
+                if visited.len() == self.dimensions.0 * self.dimensions.1 - self.obstruction_count {
                     return true;
                 }
                 return false;
@@ -227,15 +231,21 @@ impl fmt::Display for Board {
             for x in 0..self.dimensions.0 {
                 let ch = match &self.traces.get(&(x as i64, y as i64)) {
                     Some(Trace::Damaged) => '.',
-                    Some(Trace::UpDown) => '|',
-                    Some(Trace::LeftRight) => '-',
-                    Some(Trace::DownRight) => 'F',
-                    Some(Trace::DownLeft) => '7',
-                    Some(Trace::UpRight) => 'L',
-                    Some(Trace::UpLeft) => 'J',
-                    None => '#',
+                    Some(Trace::UpDown) => '┃',
+                    Some(Trace::LeftRight) => '━',
+                    Some(Trace::DownRight) => '┏',
+                    Some(Trace::DownLeft) => '┓',
+                    Some(Trace::UpRight) => '┗',
+                    Some(Trace::UpLeft) => '┛',
+                    None => ' ',
                 };
+                if let Some(highlight) = self.highlight
+                    && highlight == (x as i64, y as i64)
+                {
+                    write!(f, "\x1B[31m")?;
+                }
                 write!(f, "{ch}")?;
+                write!(f, "\x1B[0m")?;
             }
             writeln!(f)?;
         }
@@ -263,7 +273,10 @@ pub fn parse(input: &str) -> Board {
                 '7' => board.traces.insert((x, y), Trace::DownLeft),
                 'L' => board.traces.insert((x, y), Trace::UpRight),
                 'J' => board.traces.insert((x, y), Trace::UpLeft),
-                _ => None,
+                _ => {
+                    board.obstruction_count += 1;
+                    None
+                }
             };
         }
     }

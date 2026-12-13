@@ -37,9 +37,9 @@ mod tests {
         assert_eq!(solve(input), 662985);
     }
 
-    // #[test]
-    // fn solves_the_example() {
-    //     let input = include_str!("test.txt");
-    //     assert_eq!(solve(input), 2663193);
-    // }
+    #[test]
+    fn solves_the_example() {
+        let input = include_str!("test.txt");
+        assert_eq!(solve(input), 2663193);
+    }
 }
