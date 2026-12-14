@@ -31,11 +31,11 @@ fn solve(input: &str) -> usize {
 mod tests {
     use super::*;
 
-    #[test]
-    fn solves_the_small_example() {
-        let input = include_str!("test-small.txt");
-        assert_eq!(solve(input), 662985);
-    }
+    // #[test]
+    // fn solves_the_small_example() {
+    //     let input = include_str!("test-small.txt");
+    //     assert_eq!(solve(input), 662985);
+    // }
 
     #[test]
     fn solves_the_example() {

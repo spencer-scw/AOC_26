@@ -60,6 +60,31 @@ impl Direction {
     }
 }
 
+#[derive(Default, Debug)]
+pub struct Wire {
+    ends: [(i64, i64); 2],
+}
+
+impl Wire {
+    fn merge(&mut self, other: Wire) -> bool {
+        if self.ends[0] == other.ends[0] {
+            self.ends[1] = other.ends[0];
+            true
+        } else if self.ends[0] == other.ends[1] {
+            self.ends[1] = other.ends[1];
+            true
+        } else if self.ends[1] == other.ends[0] {
+            self.ends[0] = other.ends[0];
+            true
+        } else if self.ends[1] == other.ends[1] {
+            self.ends[0] = other.ends[1];
+            true
+        } else {
+            false
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Trace {
     UpDown,
@@ -143,85 +168,88 @@ impl Board {
         (directions, damaged_traces)
     }
 
-    pub fn fill_circuit(&mut self) {
-        let (first_position, first_trace) = self
-            .traces
-            .iter()
-            .find(|&(_, t)| t != &Trace::Damaged)
-            .unwrap();
-        let mut visited = HashSet::new();
-        let first_direction = first_trace.split().into_iter().next().unwrap();
-
-        self.recursive_search(&mut visited, *first_position, first_direction);
+    pub fn flood(&self, location: &(i64, i64)) -> HashSet<(i64, i64)> {
+        let mut damaged_traces = HashSet::new();
+        loop {
+            let mut new_count: usize = 0;
+            for direction in Direction::ALL.iter() {
+                let neighbor_location = (
+                    location.0 + direction.amount().0,
+                    location.1 + direction.amount().1,
+                );
+                if let Some(&neighbor) = self.traces.get(&neighbor_location)
+                    && neighbor == Trace::Damaged
+                    && damaged_traces.insert(neighbor_location)
+                {
+                    new_count += 1;
+                }
+            }
+            if new_count == 0 {
+                break;
+            }
+        }
+        damaged_traces
     }
 
-    fn recursive_search(
-        &mut self,
-        visited: &mut HashSet<(i64, i64)>,
-        position: (i64, i64),
-        from: Direction,
-    ) -> bool {
-        self.highlight = Some(position);
-        println!("{visited:?}");
-        std::io::stdin().read_line(&mut String::new()).unwrap();
-        let trace = self.traces[&position];
-        if trace != Trace::Damaged {
-            if visited.contains(&position) {
-                if visited.len() == self.dimensions.0 * self.dimensions.1 - self.obstruction_count {
-                    return true;
+    pub fn get_wires_and_kernels(&mut self) -> (Vec<Wire>, Vec<HashSet<(i64, i64)>>) {
+        let mut wires = Vec::new();
+        let mut kernels = Vec::new();
+        let mut seen: HashSet<(i64, i64)> = HashSet::new();
+
+        for (position, trace) in &self.traces {
+            if seen.insert(*position) {
+                if trace == &Trace::Damaged {
+                    let kernel = self.flood(position);
+                    seen.extend(&kernel);
+                    kernels.push(kernel);
+                } else {
+                    let mut wire = Wire {
+                        ends: [(0, 0), (0, 0)],
+                    };
+                    for (i, direction) in trace.split().iter().enumerate() {
+                        let mut curr_position = *position;
+                        seen.insert(curr_position);
+
+                        loop {
+                            let next_position = (
+                                curr_position.0 + direction.amount().0,
+                                curr_position.1 + direction.amount().1,
+                            );
+                            let next_trace = self.traces[&curr_position];
+                            if next_trace == Trace::Damaged {
+                                wire.ends[i] = curr_position;
+                                break;
+                            }
+                            curr_position = next_position;
+                        }
+                    }
+                    wires.push(wire);
                 }
-                return false;
-            };
-
-            let direction = trace.split().into_iter().find(|&dir| dir != from).unwrap();
-            let next_position = (
-                position.0 + direction.amount().0,
-                position.1 + direction.amount().1,
-            );
-            visited.insert(position);
-            if self.recursive_search(visited, next_position, direction.reverse()) {
-                return true;
-            } else {
-                visited.remove(&position);
-                return false;
             }
         }
 
-        visited.insert(position);
+        (wires, kernels)
+    }
 
-        let (open_directions, damaged_directions) = self.check_neighbors(&position, vec![from]);
-        if open_directions.len() > 1 {
-            return false; // something else is supposed to go here, no T joints
-        } else if open_directions.len() == 1 {
-            let direction = open_directions[0];
-            let new_trace = from.combine(direction).unwrap();
-            self.traces.insert(position, new_trace);
-
-            let neighbor_position = (
-                position.0 + direction.amount().0,
-                position.1 + direction.amount().1,
-            );
-            if self.recursive_search(visited, neighbor_position, direction.reverse()) {
-                return true;
-            };
-        } else {
-            for direction in damaged_directions {
-                let new_trace = from.combine(direction).unwrap();
-                self.traces.insert(position, new_trace);
-
-                let neighbor_position = (
-                    position.0 + direction.amount().0,
-                    position.1 + direction.amount().1,
-                );
-                if self.recursive_search(visited, neighbor_position, direction.reverse()) {
-                    return true;
-                };
+    pub fn fill_circuit(&mut self) {
+        let (mut wires, mut kernels) = self.get_wires_and_kernels();
+        loop {
+            for kernel in &kernels {
+                self.fill_kernel(wires, kernel);
+                // TODO: make this compile, build up a group of "remaining kernels" to set as the value of kernels
+                // for the next iteration
+            }
+            if kernels.len() == 0 {
+                break;
             }
         }
+    }
 
-        self.traces.insert(position, Trace::Damaged);
-        visited.remove(&position);
-        false
+    pub fn fill_kernel(&mut self, mut wires: Vec<Wire>, kernel: HashSet<(i64, i64)>) -> bool {
+        // This probably needs recursion or some other way to explore the whole decision tree
+        // to fill the kernel. I need to confirm that there is only one valid solution to the kernel.
+        // Prune the tree when a broken wire has no possible connections, or when it's forced to connect
+        // with a wire that would form a loop.
     }
 }
 
