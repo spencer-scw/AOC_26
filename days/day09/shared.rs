@@ -119,7 +119,7 @@ pub struct Board {
 }
 
 impl Board {
-    pub fn deduce_traces(&mut self) {
+    pub fn deduce_traces(&mut self, obvious: bool, mut wires: Vec<Wire>) {
         loop {
             let mut to_add: HashMap<(i64, i64), Trace> = HashMap::new();
             for (location, trace) in self.traces.iter() {
@@ -135,6 +135,54 @@ impl Board {
                     open_directions.append(&mut damaged_directions);
                     let new_trace = open_directions[0].combine(open_directions[1]).unwrap();
                     to_add.insert(*location, new_trace);
+                } else if !obvious
+                    && open_directions.len() == 1
+                    && damaged_directions.len() == 2
+                    && let Some(direction) = open_directions.first()
+                {
+                    let neighbor_wire_start_position = (
+                        location.0 + direction.amount().0,
+                        location.1 + direction.amount().1,
+                    );
+                    let neighbor_wire = wires
+                        .iter_mut()
+                        .find(|wire| wire.ends.contains(&neighbor_wire_start_position))
+                        .unwrap();
+                    let neighbor_wire_end_position = neighbor_wire
+                        .ends
+                        .iter()
+                        .find(|&end| end != &neighbor_wire_start_position)
+                        .unwrap();
+
+                    for damaged_direction in damaged_directions {
+                        let next_trace_position = (
+                            location.0 + damaged_direction.amount().0,
+                            location.1 + damaged_direction.amount().1,
+                        );
+                        let (next_trace_neighbor_directions, _) =
+                            self.check_neighbors(&next_trace_position, vec![]);
+                        let next_trace_neighbor_positions: Vec<(i64, i64)> =
+                            next_trace_neighbor_directions
+                                .iter()
+                                .map(|direction| {
+                                    (
+                                        next_trace_position.0 + direction.amount().0,
+                                        next_trace_position.1 + direction.amount().1,
+                                    )
+                                })
+                                .collect();
+                        if !next_trace_neighbor_positions.contains(neighbor_wire_end_position) {
+                            let new_trace = direction.combine(damaged_direction).unwrap();
+                            to_add.insert(*location, new_trace);
+                        }
+                    }
+                    if to_add.len() != 1 {
+                        to_add.clear();
+                    } else {
+                        *neighbor_wire = Wire {
+                            ends: [*location, *neighbor_wire_end_position],
+                        };
+                    }
                 }
             }
             if to_add.is_empty() {
@@ -231,26 +279,26 @@ impl Board {
         (wires, kernels)
     }
 
-    pub fn fill_circuit(&mut self) {
-        let (mut wires, mut kernels) = self.get_wires_and_kernels();
-        loop {
-            for kernel in &kernels {
-                self.fill_kernel(wires, kernel);
-                // TODO: make this compile, build up a group of "remaining kernels" to set as the value of kernels
-                // for the next iteration
-            }
-            if kernels.len() == 0 {
-                break;
-            }
-        }
-    }
+    // pub fn fill_circuit(&mut self) {
+    //     let (mut wires, mut kernels) = self.get_wires_and_kernels();
+    //     loop {
+    //         for kernel in &kernels {
+    //             self.fill_kernel(wires, kernel);
+    //             // TODO: make this compile, build up a group of "remaining kernels" to set as the value of kernels
+    //             // for the next iteration
+    //         }
+    //         if kernels.len() == 0 {
+    //             break;
+    //         }
+    //     }
+    // }
 
-    pub fn fill_kernel(&mut self, mut wires: Vec<Wire>, kernel: HashSet<(i64, i64)>) -> bool {
-        // This probably needs recursion or some other way to explore the whole decision tree
-        // to fill the kernel. I need to confirm that there is only one valid solution to the kernel.
-        // Prune the tree when a broken wire has no possible connections, or when it's forced to connect
-        // with a wire that would form a loop.
-    }
+    // pub fn fill_kernel(&mut self, mut wires: Vec<Wire>, kernel: HashSet<(i64, i64)>) -> bool {
+    //     // This probably needs recursion or some other way to explore the whole decision tree
+    //     // to fill the kernel. I need to confirm that there is only one valid solution to the kernel.
+    //     // Prune the tree when a broken wire has no possible connections, or when it's forced to connect
+    //     // with a wire that would form a loop.
+    // }
 }
 
 impl fmt::Display for Board {

@@ -19,9 +19,13 @@ fn main() {
 fn solve(input: &str) -> usize {
     let mut board = parse(input);
 
-    board.deduce_traces();
+    board.deduce_traces(true, vec![]);
 
-    board.fill_circuit();
+    let (mut wires, _) = board.get_wires_and_kernels();
+
+    board.deduce_traces(false, wires);
+
+    // board.fill_circuit();
 
     println!("{board}");
     print_time(&board)

@@ -19,7 +19,7 @@ fn main() {
 fn solve(input: &str) -> usize {
     let mut board = parse(input);
 
-    board.deduce_traces();
+    board.deduce_traces(true, vec![]);
 
     println!("{board}");
 
